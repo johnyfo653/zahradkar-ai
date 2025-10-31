@@ -1,0 +1,16 @@
+{
+  "name": "Zahradkář AI",
+  "short_name": "ZahradkářAI",
+  "description": "AI i offline pomocník pro každého zahrádkáře.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f3faf3",
+  "theme_color": "#6dbb64",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/619/619032.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

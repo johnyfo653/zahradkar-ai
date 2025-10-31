@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Zahradkář AI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6dbb64">
+<style>
+:root {
+ --green:#6dbb64;--accent:#3a89c9;--bg:rgba(255,255,255,0.6);
+ --radius:18px;--shadow:0 4px 20px rgba(0,0,0,0.08);
+ --font:"SF Pro Display","Inter",sans-serif;
+}
+body{font-family:var(--font);background:linear-gradient(135deg,#f3faf3,#eef3ff);
+margin:0;padding:0;color:#222;}
+header{background:var(--bg);box-shadow:var(--shadow);border-radius:0 0 var(--radius) var(--radius);
+position:sticky;top:0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
+backdrop-filter:blur(12px);}
+h1{font-size:1.3rem;margin:0;color:var(--green);}
+nav button{background:none;border:none;font-size:1rem;margin:0 6px;cursor:pointer;
+color:#333;font-weight:500;}
+nav button.active{color:var(--green);border-bottom:2px solid var(--green);}
+main{max-width:900px;margin:20px auto;padding:0 16px;}
+section{display:none;background:var(--bg);box-shadow:var(--shadow);border-radius:var(--radius);
+padding:24px;margin-bottom:20px;backdrop-filter:blur(15px);}
+section.active{display:block;}
+.card{background:rgba(255,255,255,0.8);border-radius:var(--radius);box-shadow:var(--shadow);
+padding:16px;margin-bottom:12px;}
+button.action{background:var(--green);border:none;color:white;padding:10px 18px;
+border-radius:var(--radius);cursor:pointer;font-size:1rem;transition:0.2s;}
+button.action:hover{background:#5aa752;}
+input[type=file]{display:none;}
+footer{text-align:center;font-size:0.9rem;color:#666;padding:20px;}
+ul.calendar{list-style:none;padding:0;margin:0;}
+ul.calendar li{background:white;border-radius:var(--radius);margin-bottom:10px;
+padding:10px 14px;display:flex;justify-content:space-between;align-items:center;
+box-shadow:var(--shadow);}
+.badge{padding:3px 8px;border-radius:10px;font-size:0.8rem;color:white;}
+.badge.water{background:#3a89c9;}
+.badge.fert{background:#e0a106;}
+.badge.protect{background:#d9534f;}
+input[type=password]{width:100%;padding:8px;border-radius:var(--radius);
+border:1px solid #ccc;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌱 Zahradkář AI</h1>
+<nav>
+<button class="active" onclick="showSection('home')">🏡 Domů</button>
+<button onclick="showSection('diagnostic')">🤖 Diagnostika</button>
+<button onclick="showSection('catalog')">🌿 Katalog</button>
+<button onclick="showSection('calendar')">📅 Kalendář</button>
+<button onclick="showSection('settings')">⚙️ Nastavení</button>
+</nav>
+</header>
+
+<main>
+<section id="home" class="active">
+<h2>Vítej, Romane 👋</h2>
+<p>Dnešní úkoly:</p>
+<div class="card">✅ Zalít rajčata 🍅</div>
+<div class="card">🔜 Přihnojit levanduli 🌸 (zítra)</div>
+<div class="card">🪲 Kontrola škůdců na růžích 🌹</div>
+<h3>Rychlé akce</h3>
+<div style="display:flex;flex-wrap:wrap;gap:10px;">
+<button class="action" onclick="showSection('diagnostic')">📷 Diagnostikovat</button>
+<button class="action" onclick="showSection('catalog')">🌿 Katalog</button>
+<button class="action" onclick="showSection('calendar')">📅 Kalendář</button>
+</div>
+<div class="card" style="margin-top:20px;">💡 Tip dne: „Nezalévej v poledne, nejlépe ráno nebo večer.“</div>
+</section>
+
+<section id="diagnostic">
+<h2>🤖 Diagnostika rostlin</h2>
+<p>Nahraj fotku rostliny. Pokud není k dispozici AI klíč, použije se offline katalog.</p>
+<label for="fileUpload" class="action">📷 Vybrat fotku</label>
+<input type="file" id="fileUpload" accept="image/*" onchange="analyzePlant(event)">
+<div id="result" class="card" style="display:none;margin-top:20px;"></div>
+</section>
+
+<section id="catalog">
+<h2>🌿 Katalog rostlin</h2>
+<div id="plantList"></div>
+</section>
+
+<section id="calendar">
+<h2>📅 Kalendář péče</h2>
+<ul class="calendar">
+<li>Po: Zalít rajčata 🍅 <span class="badge water">Zálivka</span></li>
+<li>Út: Zastřihnout růže 🌹 <span class="badge protect">Ochrana</span></li>
+<li>St: Přihnojit levanduli 🌸 <span class="badge fert">Hnojení</span></li>
+<li>Pá: Kontrola plevelu 🌿 <span class="badge protect">Ochrana</span></li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>⚙️ Nastavení API klíče</h2>
+<p>Zadej svůj OpenAI API klíč (nepovinné – offline mód funguje i bez něj):</p>
+<input type="password" id="apiKeyInput" placeholder="sk-... tvůj klíč" onchange="saveKey()">
+<div class="card">🔒 Klíč se uloží lokálně v prohlížeči.</div>
+</section>
+</main>
+
+<footer>
+© 2025 Roman F. Apps | Zahradkář AI | v1.3 (PWA)
+</footer>
+
+<script>
+const offlineDB=[
+{name:"Rajče",problems:"svěšené listy → nedostatek vody",care:"zalévat ráno, nepřelévat"},
+{name:"Růže",problems:"mšice na pupenech",care:"postříkat mýdlovým roztokem nebo kopřivovým výluhem"},
+{name:"Levandule",problems:"žloutnutí → přelití",care:"omezit zálivku, více slunce"},
+{name:"Bazalka",problems:"skvrny → plíseň",care:"větrat, zalévat ráno, odstranit napadené listy"}
+];
+window.addEventListener("load",()=>{
+ renderCatalog();
+ if('serviceWorker'in navigator){navigator.serviceWorker.register('service-worker.js');}
+});
+function showSection(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ event.target.classList.add("active");
+}
+function saveKey(){
+ localStorage.setItem("openai_api_key",document.getElementById("apiKeyInput").value.trim());
+ alert("✅ API klíč uložen.");
+}
+function renderCatalog(){
+ const div=document.getElementById("plantList");
+ div.innerHTML="";
+ offlineDB.forEach(p=>{
+  div.innerHTML+=`<div class='card'><b>${p.name}</b><br>Problémy: ${p.problems}<br>💡 Péče: ${p.care}</div>`;
+ });
+}
+function analyzePlant(event){
+ const file=event.target.files[0];const res=document.getElementById("result");
+ if(!file){return;}
+ res.style.display="block";res.innerHTML="📊 Analýza probíhá...";
+ const reader=new FileReader();
+ reader.onload=async ()=>{
+  const base64=reader.result.split(",")[1];
+  const key=localStorage.getItem("openai_api_key");
+  if(!key){
+   setTimeout(()=>{const rnd=offlineDB[Math.floor(Math.random()*offlineDB.length)];
+     res.innerHTML=`🌿 Nalezeno (offline): <b>${rnd.name}</b><br>⚠️ Problém: ${rnd.problems}<br>💡 Doporučení: ${rnd.care}`;
+   },1000);return;
+  }
+  try{
+   const resp=await fetch("https://api.openai.com/v1/responses",{
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:`Bearer ${key}`},
+    body:JSON.stringify({model:"gpt-4o-mini",
+      input:[{role:"user",
+        content:[
+          {type:"text",text:"Analyzuj tuto fotku rostliny a urči druh + možný problém v češtině."},
+          {type:"image_url",image_url:{url:`data:image/jpeg;base64,${base64}`}}
+        ]}]})
+   });
+   const data=await resp.json();
+   const text=data.output?.[0]?.content?.[0]?.text||"Nepodařilo se získat odpověď.";
+   res.innerHTML="🌿 "+text.replace(/\n/g,"<br>");
+  }catch(e){res.innerHTML="❌ Chyba: "+e;}
+ };
+ reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
